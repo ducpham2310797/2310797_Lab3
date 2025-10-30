@@ -21,11 +21,6 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "stm32f1xx_it.h"
-#include "input_reading.h"
-#include "fsm_automatic.h"
-#include "fsm_manual.h"
-#include "global.h"
-
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 /* USER CODE END Includes */
@@ -218,30 +213,7 @@ void TIM2_IRQHandler(void)
   /* USER CODE END TIM2_IRQn 1 */
 }
 
-
 /* USER CODE BEGIN 1 */
-static int counter_1s = 0;  // Counter để tạo 1 giây
-/* USER CODE END 1 */
-
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
-    if(htim->Instance == TIM2) {
-        button_reading();  // Đọc button mỗi 10ms
-
-        // Tạo timer 1 giây (100 x 10ms)
-        counter_1s++;
-        if(counter_1s >= 100) {
-            counter_1s = 0;
-
-            if(current_mode == MODE_NORMAL) {
-                fsm_automatic_run();  // Chạy FSM đèn giao thông
-            }
-        }
-
-        // FSM manual chạy mỗi 10ms (để blink 2Hz)
-        if(current_mode != MODE_NORMAL) {
-            fsm_manual_run();
-        }
-    }
-}
+  // Counter để tạo 1 giây
 /* USER CODE END 1 */
 /************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/

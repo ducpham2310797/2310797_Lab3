@@ -1,105 +1,78 @@
-/*
- * fsm_manual.c
- *
- *  Created on: Oct 19, 2025
- *      Author: ACER
- */
-
-
 #include "fsm_manual.h"
+#include "global.h"
+#include "input_reading.h"
+#include "led_display.h"
 
-static int blink_counter = 0;
-static int blink_status = 0;  // 0 = OFF, 1 = ON
+static int button1_flag = 0;
+static int button2_flag = 0;
+static int blink_led_state = 0;
 
-void fsm_manual_run(void) {
-    // Blink LEDs at 2Hz (toggle every 250ms = 25 timer ticks)
+void fsm_manual_mode(void) {
+    // Xử lý nhấp nháy LED 2Hz (250ms)
     blink_counter++;
-    if(blink_counter >= 25) {
+    if (blink_counter >= BLINK_INTERVAL) {
         blink_counter = 0;
-        blink_status = !blink_status;
+        blink_led_state = !blink_led_state;
+
+        if (current_mode == MODE_MODIFY_RED) {
+            set_traffic_leds(blink_led_state, 0, 0, blink_led_state, 0, 0);
+        } else if (current_mode == MODE_MODIFY_YELLOW) {
+            set_traffic_leds(0, blink_led_state, 0, 0, blink_led_state, 0);
+        } else if (current_mode == MODE_MODIFY_GREEN) {
+            set_traffic_leds(0, 0, blink_led_state, 0, 0, blink_led_state);
+        }
     }
 
-    switch(current_mode) {
-        case MODE_RED:
-            // Hiển thị mode 2 trên 7-seg road 2
-            update_7seg_buffer(1, 2);
+    // Hiển thị mode và giá trị
+    display_mode(current_mode);
+    road2_display = current_mode;
 
-            // Hiển thị giá trị red_time trên 7-seg road 1
-            update_7seg_buffer(0, red_time);
-
-            // Blink tất cả LED đỏ
-            if(blink_status) {
-                HAL_GPIO_WritePin(LED_RED_1_GPIO_Port, LED_RED_1_Pin, GPIO_PIN_SET);
-                HAL_GPIO_WritePin(LED_RED_2_GPIO_Port, LED_RED_2_Pin, GPIO_PIN_SET);
-            } else {
-                HAL_GPIO_WritePin(LED_RED_1_GPIO_Port, LED_RED_1_Pin, GPIO_PIN_RESET);
-                HAL_GPIO_WritePin(LED_RED_2_GPIO_Port, LED_RED_2_Pin, GPIO_PIN_RESET);
-            }
-
-            // Tắt các LED khác
-            HAL_GPIO_WritePin(LED_YELLOW_1_GPIO_Port, LED_YELLOW_1_Pin, GPIO_PIN_RESET);
-            HAL_GPIO_WritePin(LED_GREEN_1_GPIO_Port, LED_GREEN_1_Pin, GPIO_PIN_RESET);
-            HAL_GPIO_WritePin(LED_YELLOW_2_GPIO_Port, LED_YELLOW_2_Pin, GPIO_PIN_RESET);
-            HAL_GPIO_WritePin(LED_GREEN_2_GPIO_Port, LED_GREEN_2_Pin, GPIO_PIN_RESET);
-
-            // Button INC để tăng giá trị
-            if(is_button_pressed(BUTTON_INC)) {
-                red_time++;
-                if(red_time > 99) red_time = 1;
-            }
-
-            // Button SET để lưu giá trị
-            if(is_button_pressed(BUTTON_SET)) {
-                // Giá trị đã được lưu trong biến red_time
-            }
-            break;
-
-        case MODE_AMBER:
-            update_7seg_buffer(1, 3);
-            update_7seg_buffer(0, amber_time);
-
-            // Blink tất cả LED vàng
-            if(blink_status) {
-                HAL_GPIO_WritePin(LED_YELLOW_1_GPIO_Port, LED_YELLOW_1_Pin, GPIO_PIN_SET);
-                HAL_GPIO_WritePin(LED_YELLOW_2_GPIO_Port, LED_YELLOW_2_Pin, GPIO_PIN_SET);
-            } else {
-                HAL_GPIO_WritePin(LED_YELLOW_1_GPIO_Port, LED_YELLOW_1_Pin, GPIO_PIN_RESET);
-                HAL_GPIO_WritePin(LED_YELLOW_2_GPIO_Port, LED_YELLOW_2_Pin, GPIO_PIN_RESET);
-            }
-
-            HAL_GPIO_WritePin(LED_RED_1_GPIO_Port, LED_RED_1_Pin, GPIO_PIN_RESET);
-            HAL_GPIO_WritePin(LED_GREEN_1_GPIO_Port, LED_GREEN_1_Pin, GPIO_PIN_RESET);
-            HAL_GPIO_WritePin(LED_RED_2_GPIO_Port, LED_RED_2_Pin, GPIO_PIN_RESET);
-            HAL_GPIO_WritePin(LED_GREEN_2_GPIO_Port, LED_GREEN_2_Pin, GPIO_PIN_RESET);
-
-            if(is_button_pressed(BUTTON_INC)) {
-                amber_time++;
-                if(amber_time > 99) amber_time = 1;
-            }
-            break;
-
-        case MODE_GREEN:
-            update_7seg_buffer(1, 4);
-            update_7seg_buffer(0, green_time);
-
-            // Blink tất cả LED xanh
-            if(blink_status) {
-                HAL_GPIO_WritePin(LED_GREEN_1_GPIO_Port, LED_GREEN_1_Pin, GPIO_PIN_SET);
-                HAL_GPIO_WritePin(LED_GREEN_2_GPIO_Port, LED_GREEN_2_Pin, GPIO_PIN_SET);
-            } else {
-                HAL_GPIO_WritePin(LED_GREEN_1_GPIO_Port, LED_GREEN_1_Pin, GPIO_PIN_RESET);
-                HAL_GPIO_WritePin(LED_GREEN_2_GPIO_Port, LED_GREEN_2_Pin, GPIO_PIN_RESET);
-            }
-
-            HAL_GPIO_WritePin(LED_RED_1_GPIO_Port, LED_RED_1_Pin, GPIO_PIN_RESET);
-            HAL_GPIO_WritePin(LED_YELLOW_1_GPIO_Port, LED_YELLOW_1_Pin, GPIO_PIN_RESET);
-            HAL_GPIO_WritePin(LED_RED_2_GPIO_Port, LED_RED_2_Pin, GPIO_PIN_RESET);
-            HAL_GPIO_WritePin(LED_YELLOW_2_GPIO_Port, LED_YELLOW_2_Pin, GPIO_PIN_RESET);
-
-            if(is_button_pressed(BUTTON_INC)) {
-                green_time++;
-                if(green_time > 99) green_time = 1;
-            }
-            break;
+    if (current_mode == MODE_MODIFY_RED) {
+        road1_display = temp_red_duration;
+    } else if (current_mode == MODE_MODIFY_YELLOW) {
+        road1_display = temp_yellow_duration;
+    } else if (current_mode == MODE_MODIFY_GREEN) {
+        road1_display = temp_green_duration;
     }
+
+    update_7seg_display();
+
+    // Button 1: Tăng giá trị
+    if (is_button_pressed(1)) {
+        if (!button1_flag) {
+            button1_flag = 1;
+
+            if (current_mode == MODE_MODIFY_RED) {
+                temp_red_duration++;
+                if (temp_red_duration > MAX_DURATION) temp_red_duration = MIN_DURATION;
+            } else if (current_mode == MODE_MODIFY_YELLOW) {
+                temp_yellow_duration++;
+                if (temp_yellow_duration > MAX_DURATION) temp_yellow_duration = MIN_DURATION;
+            } else if (current_mode == MODE_MODIFY_GREEN) {
+                temp_green_duration++;
+                if (temp_green_duration > MAX_DURATION) temp_green_duration = MIN_DURATION;
+            }
+        }
+    } else {
+        button1_flag = 0;
+    }
+
+    // Button 2: Set giá trị
+    if (is_button_pressed(2)) {
+        if (!button2_flag) {
+            button2_flag = 1;
+
+            if (current_mode == MODE_MODIFY_RED) {
+                red_duration = temp_red_duration;
+            } else if (current_mode == MODE_MODIFY_YELLOW) {
+                yellow_duration = temp_yellow_duration;
+            } else if (current_mode == MODE_MODIFY_GREEN) {
+                green_duration = temp_green_duration;
+            }
+
+        }
+    } else {
+        button2_flag = 0;
+    }
+
 }

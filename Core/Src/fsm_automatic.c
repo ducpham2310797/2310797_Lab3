@@ -1,110 +1,78 @@
-/*
- * fsm_automatic.c
- *
- *  Created on: Oct 19, 2025
- *      Author: ACER
- */
-
-
 #include "fsm_automatic.h"
+#include "global.h"
+#include "led_display.h"
 
-// FSM states cho mode normal
-#define INIT 0
-#define RED_GREEN 1
-#define RED_AMBER 2
-#define GREEN_RED 3
-#define AMBER_RED 4
+void fsm_automatic_mode(void) {
+    display_mode(current_mode);
 
-static int status = INIT;
-static int timer_counter_1 = 0;
-static int timer_counter_2 = 0;
+    // Tăng counter TRƯỚC
+    timer_counter++;
 
-void fsm_automatic_run(void) {
-    switch(status) {
-        case INIT:
-            // Khởi tạo
-            status = RED_GREEN;
-            timer_counter_1 = red_time;
-            timer_counter_2 = green_time;
-            break;
+    // Tính elapsed (làm tròn lên)
+    int elapsed_seconds = (timer_counter + ONE_SECOND - 1) / ONE_SECOND;
 
-        case RED_GREEN:
-            // Road 1: RED, Road 2: GREEN
-            clear_all_leds();
-            display_led_red_1();
-            display_led_green_2();
+    switch(traffic_state) {
+        case STATE_RED_GREEN:
+            set_traffic_leds(1, 0, 0, 0, 0, 1);
 
-            // Hiển thị thời gian đếm ngược
-            update_7seg_buffer(0, timer_counter_1);
-            update_7seg_buffer(1, timer_counter_2);
+            // Tính thời gian còn lại
+            road1_display = red_duration - elapsed_seconds + 1;
+            road2_display = green_duration - elapsed_seconds + 1;
 
-            // Đếm ngược
-            timer_counter_1--;
-            timer_counter_2--;
+            if (road1_display < 1) road1_display = 1;
+            if (road2_display < 1) road2_display = 1;
 
-            // Chuyển sang trạng thái tiếp theo
-            if(timer_counter_2 <= 0) {
-                status = RED_AMBER;
-                timer_counter_1 = red_time - green_time;
-                timer_counter_2 = amber_time;
+            if (timer_counter >= green_duration * ONE_SECOND) {
+                timer_counter = 0;
+                traffic_state = STATE_RED_YELLOW;
             }
             break;
 
-        case RED_AMBER:
-            // Road 1: RED, Road 2: AMBER
-            clear_all_leds();
-            display_led_red_1();
-            display_led_yellow_2();
+        case STATE_RED_YELLOW:
+            set_traffic_leds(1, 0, 0, 0, 1, 0);
 
-            update_7seg_buffer(0, timer_counter_1);
-            update_7seg_buffer(1, timer_counter_2);
+            road1_display = (red_duration - green_duration) - elapsed_seconds + 1;
+            road2_display = yellow_duration - elapsed_seconds + 1;
 
-            timer_counter_1--;
-            timer_counter_2--;
+            if (road1_display < 1) road1_display = 1;
+            if (road2_display < 1) road2_display = 1;
 
-            if(timer_counter_2 <= 0) {
-                status = GREEN_RED;
-                timer_counter_1 = green_time;
-                timer_counter_2 = red_time;
+            if (timer_counter >= yellow_duration * ONE_SECOND) {
+                timer_counter = 0;
+                traffic_state = STATE_GREEN_RED;
             }
             break;
 
-        case GREEN_RED:
-            // Road 1: GREEN, Road 2: RED
-            clear_all_leds();
-            display_led_green_1();
-            display_led_red_2();
+        case STATE_GREEN_RED:
+            set_traffic_leds(0, 0, 1, 1, 0, 0);
 
-            update_7seg_buffer(0, timer_counter_1);
-            update_7seg_buffer(1, timer_counter_2);
+            road1_display = green_duration - elapsed_seconds + 1;
+            road2_display = red_duration - elapsed_seconds + 1;
 
-            timer_counter_1--;
-            timer_counter_2--;
+            if (road1_display < 1) road1_display = 1;
+            if (road2_display < 1) road2_display = 1;
 
-            if(timer_counter_1 <= 0) {
-                status = AMBER_RED;
-                timer_counter_1 = amber_time;
-                timer_counter_2 = red_time - green_time;
+            if (timer_counter >= green_duration * ONE_SECOND) {
+                timer_counter = 0;
+                traffic_state = STATE_YELLOW_RED;
             }
             break;
 
-        case AMBER_RED:
-            // Road 1: AMBER, Road 2: RED
-            clear_all_leds();
-            display_led_yellow_1();
-            display_led_red_2();
+        case STATE_YELLOW_RED:
+            set_traffic_leds(0, 1, 0, 1, 0, 0);
 
-            update_7seg_buffer(0, timer_counter_1);
-            update_7seg_buffer(1, timer_counter_2);
+            road1_display = yellow_duration - elapsed_seconds + 1;
+            road2_display = (red_duration - green_duration) - elapsed_seconds + 1;
 
-            timer_counter_1--;
-            timer_counter_2--;
+            if (road1_display < 1) road1_display = 1;
+            if (road2_display < 1) road2_display = 1;
 
-            if(timer_counter_1 <= 0) {
-                status = RED_GREEN;
-                timer_counter_1 = red_time;
-                timer_counter_2 = green_time;
+            if (timer_counter >= yellow_duration * ONE_SECOND) {
+                timer_counter = 0;
+                traffic_state = STATE_RED_GREEN;
             }
             break;
     }
+
+    update_7seg_display();
 }

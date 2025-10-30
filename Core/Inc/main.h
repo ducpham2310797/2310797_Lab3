@@ -78,6 +78,14 @@ void Error_Handler(void);
 #define inputseg3_2_GPIO_Port GPIOB
 #define inputseg3_3_Pin GPIO_PIN_11
 #define inputseg3_3_GPIO_Port GPIOB
+#define inputmode_3_Pin GPIO_PIN_12
+#define inputmode_3_GPIO_Port GPIOB
+#define inputmode_2_Pin GPIO_PIN_13
+#define inputmode_2_GPIO_Port GPIOB
+#define inputmode_1_Pin GPIO_PIN_14
+#define inputmode_1_GPIO_Port GPIOB
+#define inputmode_0_Pin GPIO_PIN_15
+#define inputmode_0_GPIO_Port GPIOB
 #define LED_GREEN_2_Pin GPIO_PIN_8
 #define LED_GREEN_2_GPIO_Port GPIOA
 #define button0_Pin GPIO_PIN_9

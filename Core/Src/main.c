@@ -19,13 +19,12 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-#include "global.h"
-#include "input_reading.h"
-#include "fsm_automatic.h"
-#include "fsm_manual.h"
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "input_processing.h"
+#include "global.h"
+#include "led_display.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -92,6 +91,16 @@ int main(void)
   MX_GPIO_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
+  current_mode = 1;
+  traffic_state = STATE_RED_GREEN;
+  timer_counter = 0;
+  blink_counter = 0;
+
+  clear_all_leds();
+  road1_display = red_duration;  // 5
+  road2_display = green_duration; // 3
+  update_7seg_display();
+  display_mode(current_mode);  // Hiển thị 1
   HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
 
@@ -100,13 +109,8 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-	  if(is_button_pressed(BUTTON_MODE)) {
-	         current_mode++;
-	         if(current_mode > MODE_GREEN) {
-	             current_mode = MODE_NORMAL;
-	         }
-	         HAL_Delay(200);  // Debounce delay
-	     }
+	  fsm_for_input_processing();
+	         HAL_Delay(1); // Small delay to prevent overloading
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
@@ -212,7 +216,8 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, inputseg1_0_Pin|inputseg1_1_Pin|inputseg1_2_Pin|inputseg3_2_Pin
-                          |inputseg3_3_Pin|inputseg1_3_Pin|inputseg2_0_Pin|inputseg2_1_Pin
+                          |inputseg3_3_Pin|inputmode_3_Pin|inputmode_2_Pin|inputmode_1_Pin
+                          |inputmode_0_Pin|inputseg1_3_Pin|inputseg2_0_Pin|inputseg2_1_Pin
                           |inputseg2_2_Pin|inputseg2_3_Pin|inputseg3_0_Pin|inputseg3_1_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pins : LED_RED_1_Pin LED_YELLOW_1_Pin LED_GREEN_1_Pin LED_RED_2_Pin
@@ -227,10 +232,12 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /*Configure GPIO pins : inputseg1_0_Pin inputseg1_1_Pin inputseg1_2_Pin inputseg3_2_Pin
-                           inputseg3_3_Pin inputseg1_3_Pin inputseg2_0_Pin inputseg2_1_Pin
+                           inputseg3_3_Pin inputmode_3_Pin inputmode_2_Pin inputmode_1_Pin
+                           inputmode_0_Pin inputseg1_3_Pin inputseg2_0_Pin inputseg2_1_Pin
                            inputseg2_2_Pin inputseg2_3_Pin inputseg3_0_Pin inputseg3_1_Pin */
   GPIO_InitStruct.Pin = inputseg1_0_Pin|inputseg1_1_Pin|inputseg1_2_Pin|inputseg3_2_Pin
-                          |inputseg3_3_Pin|inputseg1_3_Pin|inputseg2_0_Pin|inputseg2_1_Pin
+                          |inputseg3_3_Pin|inputmode_3_Pin|inputmode_2_Pin|inputmode_1_Pin
+                          |inputmode_0_Pin|inputseg1_3_Pin|inputseg2_0_Pin|inputseg2_1_Pin
                           |inputseg2_2_Pin|inputseg2_3_Pin|inputseg3_0_Pin|inputseg3_1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
